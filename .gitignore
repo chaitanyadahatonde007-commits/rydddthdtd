@@ -1,0 +1,4 @@
+node_modules/
+.env
+data/studio.json
+.DS_Store
