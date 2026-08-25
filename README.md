@@ -11,6 +11,8 @@ A local-first creator intelligence dashboard and backend foundation for research
 - Web-research endpoint that uses Tavily when configured, with a useful offline editorial research mode when it is not
 - AI editorial package generator using an OpenAI-compatible endpoint when configured, with a deterministic local fallback
 - Production render queue lifecycle: research → develop → queue → review → human approval
+- Workspace settings panel for channel identity, niche, audience, brand voice, and Channel ID
+- Latest-public-video dashboard sync through the free YouTube Data API
 - Key-presence integration display; secrets are never sent to the browser
 - Explicit approval endpoint as the required hand-off point for an eventual official YouTube OAuth uploader
 
@@ -33,6 +35,7 @@ Edit your **local** `.env` file; never paste secrets into chat or commit them to
 | Live web research | `TAVILY_API_KEY` | Optional. Without it, StudioNova provides an offline research outline. |
 | Editorial AI | `OPENAI_API_KEY`, optionally `OPENAI_MODEL` | Optional. If absent, the system generates a safe, structured local fallback. |
 | Local LLM | `OLLAMA_BASE_URL` | Presently detected in the UI; add a provider adapter when ready. |
+| Read latest public channel videos | `YOUTUBE_API_KEY` + Channel ID in StudioNova Settings | A free Google Cloud/YouTube Data API key is sufficient. |
 | Official channel publishing | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REDIRECT_URI` | Use OAuth for the channel owner. Do not use browser-cookie upload bots for a production channel. |
 
 ## Recommended production architecture

@@ -37,10 +37,36 @@ const keyPresent = (name) => Boolean(process.env[name]);
 function integrations() {
   return {
     openai: keyPresent('OPENAI_API_KEY'), gemini: keyPresent('GEMINI_API_KEY'), tavily: keyPresent('TAVILY_API_KEY'),
-    youtube: keyPresent('YOUTUBE_CLIENT_ID') && keyPresent('YOUTUBE_CLIENT_SECRET'), ollama: Boolean(process.env.OLLAMA_BASE_URL)
+    youtube: keyPresent('YOUTUBE_API_KEY') || (keyPresent('YOUTUBE_CLIENT_ID') && keyPresent('YOUTUBE_CLIENT_SECRET')), ollama: Boolean(process.env.OLLAMA_BASE_URL)
   };
 }
 app.get('/api/state', (_req, res) => res.json({ ...db, integrations: integrations() }));
+
+app.put('/api/workspace', (req, res) => {
+  const allowed = ['name', 'niche', 'audience', 'voice', 'channelId'];
+  for (const key of allowed) {
+    if (typeof req.body[key] === 'string') db.workspace[key] = req.body[key].trim().slice(0, 280);
+  }
+  save(db); res.json(db.workspace);
+});
+
+app.get('/api/youtube/videos', async (_req, res) => {
+  const channelId = db.workspace.channelId;
+  if (!channelId) return res.status(400).json({ error: 'Add your YouTube channel ID in Settings first.' });
+  if (!process.env.YOUTUBE_API_KEY) return res.status(400).json({ error: 'Add YOUTUBE_API_KEY to your local .env, then restart StudioNova.' });
+  try {
+    const params = new URLSearchParams({ part: 'snippet', channelId, maxResults: '12', order: 'date', type: 'video', key: process.env.YOUTUBE_API_KEY });
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
+    const payload = await response.json();
+    if (!response.ok) return res.status(response.status).json({ error: payload.error?.message || 'YouTube could not return videos.' });
+    const videos = payload.items.map(item => ({
+      id: item.id.videoId, title: item.snippet.title, publishedAt: item.snippet.publishedAt,
+      thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url,
+      description: item.snippet.description, url: `https://www.youtube.com/watch?v=${item.id.videoId}`
+    }));
+    res.json({ videos });
+  } catch { res.status(502).json({ error: 'Could not contact the YouTube API. Check your network and retry.' }); }
+});
 
 app.post('/api/projects', (req, res) => {
   const topic = String(req.body.topic || '').trim();
